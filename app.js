@@ -596,5 +596,19 @@ function ask(msg, yes){ modal(msg,[{t:'Annuler',sec:true},{t:'Oui',fn:yes}]); }
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click', ()=>go(b.dataset.tab)));
 if(!localStorage.getItem(KEY)) save();
 render();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+  let reloaded=false; navigator.serviceWorker.addEventListener('controllerchange', ()=>{ if(!reloaded){ reloaded=true; location.reload(); } });
+}
+// Si les leçons ou les mots ne se sont pas chargés, proposer une réparation en un geste.
+async function repairApp(){
+  try{ const regs=await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r=>r.unregister())); }catch(e){}
+  try{ const k=await caches.keys(); await Promise.all(k.map(x=>caches.delete(x))); }catch(e){}
+  location.replace(location.pathname+'?r='+Date.now());
+}
+if(!L.length || !VOC.length){
+  const b=document.createElement('div'); b.className='modal';
+  b.innerHTML='<div class="box" role="alertdialog"><b>Les leçons ou les mots ne se sont pas chargés.</b><div>Vérifie que tu as internet, puis touche Réparer : l\'appli se recharge entièrement. Ta progression est gardée.</div><button onclick="repairApp()">Réparer l\'appli</button></div>';
+  document.body.appendChild(b);
+}
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && !SUB) render(); });
